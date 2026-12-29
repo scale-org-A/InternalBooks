@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::title}, ~{::section})}">
+
+<head>
+  <title>検索結果詳細</title>
+</head>
+
+<body>
+  <section th:fragment="section">
+
+    <!-- ================== ページメインタイトル ================== -->
+    <div class="container-sm text-center mt-4">
+  		<h1 class="fw-bold mt-4 display-4 mb-4" th:switch="${screenFlag}">
+			<span th:case="1">本の詳細</span>
+			<span th:case="2">本を借りる</span>
+			<span th:case="3">本を返す</span>
+		</h1>
+    </div>
+
+    <!-- ================== 書籍情報がない場合の表示 ================== -->
+    <div th:if="${book == null}" class="text-center text-muted mt-5 pt-5">
+      <!-- 本のアイコン表示 -->
+      <i class="bi bi-book display-1 text-secondary"></i>
+      <!-- メッセージ表示 -->
+      <p class="fs-5 mt-4">書籍が見つかりませんでした</p>
+      <!-- トップページへの戻りボタン -->
+      <div class="col-12 border-0 mt-4">
+        <a href="/page/top" class="text-black ms-2">
+            TOPに戻る
+            <i class="bi bi-arrow-return-left ms-1"></i>
+        </a>
+      </div>
+    </div>
+
+    <!-- ================== 書籍情報がある場合の表示 ================== -->
+    <div th:if="${book != null}"
+         class="container-sm">
+
+      <!-- ========== 書籍カード表示 ========== -->
+      <div class="d-flex flex-column justify-content-center align-items-center mb-1">
+        <!-- 書籍画像エリア -->
+		<div class="col-11 col-sm-7 d-flex justify-content-center border overflow-hidden"
+						 style="border-radius: 15px; aspect-ratio: 1; max-width: 500px;">
+			<div class="p-5">
+		  		<img th:src="@{'/images/' + ${book.bookId} + '.png'}"
+                	 class="w-100 h-100 object-fit-contain"
+              		 alt="書籍画像"
+               		 onerror="handleImageError(this)" style="border-radius: 10px">
+    		</div>
+		</div>
+
+        <!-- 書籍情報エリア -->
+        <div class="card-body p-4 pt-1">
+          <!-- 書籍名 -->
+          <h5 class="card-title fw-bold mb-3 text-dark" th:text="${book.title}">書籍名</h5>
+
+          <!-- 貸出状況 -->
+          <div class="mb-0 text-center">
+            <span th:if="${book.status == '貸出中'}" class="text-danger fw-bold">貸出中</span>
+            <span th:if="${book.status != '貸出中'}" class="text-success fw-bold">貸出可能</span>
+          </div>
+        </div>
+      </div>
+
+	  <!--借りる際のウィンドウ-->
+	  	<div id="b-confirmation" class="col-11 col-sm-6 pt-3 position-fixed"
+		 style="display: none; z-index: 999; transform: translate(-50%, -50%); top: 50%; left: 50%;">
+	  		<p class="text-center mt-5" style="font-size: 20px;">この書籍を借りますか？</p>
+	  		 <div class="d-flex h-25">
+				<form id="lending-form-modal" method="post" th:action="@{/page/LendingCompleted}"
+				th:object= "${tlend}" class="d-flex w-50 border-0 align-items-center justify-content-center"
+				style="background-color: #0F6342; border-bottom-left-radius: 10px;">
+					<input type="hidden" th:field="*{bookId}">
+					<input type="hidden" th:if="${param.qrData != null}" name="qrData" th:value="${param.qrData}">
+				    <button type="submit" class="w-50 border border-0 text-white"
+					style="background-color: #0F6342; border-bottom-left-radius: 10px;">
+						借りる
+					</button>
+				</form>
+
+	  			<button id="cancelB" class="w-50 border border-0" style="background-color: #ACBDAE; border-bottom-right-radius: 10px;">
+	  				<p class="m-0 text-white">キャンセル</p>
+	  			</button>
+	  		 </div>
+	  	</div>
+
+
+	  	<!--返す際のウィンドウ-->
+	  	<div id="r-confirmation" class="col-11 col-sm-6 pt-3 position-fixed"
+		 style="display: none; z-index: 999; transform: translate(-50%, -50%); top: 50%; left: 50%;">
+	  		<p class="text-center mt-5 mb-5" style="font-size: 20px;">この書籍を返却しますか？</p>
+	  		<div class="d-flex h-25">
+				<form id="return-form-modal" method="post" th:action="@{/page/ReturnCompleted}"
+				th:object= "${tlend}" class="d-flex w-50 border-0 align-items-center justify-content-center"
+				style="background-color: #0F6342; border-bottom-left-radius: 10px;">
+					<input type="hidden" th:field="*{bookId}">
+					<input type="hidden" th:if="${param.qrData != null}" name="qrData" th:value="${param.qrData}">
+					<input type="hidden" th:field="*{lendingDate}">
+				    <input type="hidden" th:field="*{scheduledReturnDate}">
+				    <input type="hidden" th:field="*{returnDate}">
+					<input type="hidden" th:field="*{userId}">
+					<input type="hidden" id="review-hidden" name="review">
+				    <button type="submit" class="w-50 border border-0 text-white"
+					style="background-color: #0F6342; border-bottom-left-radius: 10px;">
+						返す
+					</button>
+				</form>
+
+	  			<button id="cancelR" class="w-50 border border-0 text-center text-white" style="background-color: #ACBDAE; border-bottom-right-radius: 10px;">
+	  				キャンセル
+	  			</button>
+	  		 </div>
+	  	</div>
+
+	 <div class="row d-flex justify-content-center" th:if="${book.status != '貸出中'}">
+	 	<p th:text="書籍提供者： + ${book.providerName}" class="col-11 col-sm-8 mb-1">書籍提供者：グロウ 太郎</p>
+	 	<p th:text="${book.providerComment}" class="col-11 col-sm-8 p-3" style="background-color: #E8ECE8; border-radius: 10px;">
+			書籍提供者コメント
+			この文章はダミーです。文字の大きさ、量、字間、行間等を確認するために入れています。
+			この文章はダミーです。文字の大きさ、量、字間、行間等を確認するために入れています。
+			この文章はダミーです。文字の大きさ、量、字間、行間等を確認するために入れています。
+			この文章はダミーです。文字の大きさ、量、字間、行間等を確認するために入れています。
+			この文章はダミーです。文字の大きさ、量、字間、行間等を確認するために入れています。
+		</p>
+	</div>
+
+	<form th:action="@{/page/ReturnCompleted}" th:if="${showComment == true}" th:object="${tlend}" method="post">
+		<div th:if="${book.status == '貸出中'}" class="row d-flex justify-content-center mb-4">
+			<div class="d-flex col-11 col-sm-8">
+				<label for="comment">感想・コメント</label>
+				<span th:errors="*{review}" class="ps-4 text-danger"></span>
+			</div>
+			<textarea id="comment" class="col-11 col-sm-8 ps-2" th:field="*{review}"
+		 			  placeholder="こちらに感想やコメントを記入してください。︎︎︎" 
+					  style="background-color: #E8ECE8; border-radius: 10px; border: 0px none;;">
+			</textarea>
+			<div class="col-11 col-sm-8 text-end">
+				<span id="charCount">0</span>/255文字
+			</div>
+		</div>
+	</form>
+
+      <!-- ========== 一覧へ戻るボタン ========== -->
+	  <!-- 戻るボタンを設置　どこの画面からの遷移で切り替え -->
+      <div class="row d-flex justify-content-center border-0 mt-0 mb-5">
+		<div class="col-11 col-sm-8">
+	        <a th:if="${screenFlag == 1}" th:href="@{/page/categories_detail(category=${book.categories})}" class="text-black ms-1 w-auto">
+				 <img  src="/images/List_Return.png" style="width: 40px; height: 40px;">
+	        </a>
+			<a th:if="${screenFlag != 1}" href="/page/top" class="text-black ms-1 w-auto">
+				<img src="/images/TOP_Return.png" style="width: 40px; height: 40px;">
+			</a>
+		</div>
+      </div>
+
+	<!-- ========== 返却/借りるボタン（QRサーチまたは貸出中書籍ページからの遷移時のみ表示） ========== -->
+	<div th:if="${showButton == true}" class="text-center mb-5">
+    	<!-- 貸出中の場合は返却ボタン -->
+		<div th:if="${book.status == '貸出中' && screenFlag != 2}">
+		  <form id="return-form-main" method="post" class="d-inline">
+		    <input type="hidden" name="bookId" th:value="${book.bookId}"/>
+		    <button id="rc" type="button" class="btn btn-lg col-5 col-sm-4 shadow" style="color: #47B78A; font-size: 18px">
+		      返す
+		    </button>
+		  </form>
+		</div>
+
+		<!-- 貸出可能の場合は借りるボタン -->
+		<div th:if="${book.status != '貸出中'}">
+		  <form method="post" th:action="@{/遷移先書いてください}" class="d-inline">
+		    <input type="hidden" name="bookId" th:value="${book.bookId}"/>
+		    <button id="bc" type="button" class="btn btn-lg col-5 col-sm-4 shadow" style="color: #47B78A; font-size: 18px">
+		      借りる
+		    </button>
+		  </form>
+		</div>
+	</div>
+
+      <!-- ========== 書籍履歴テーブル ========== -->
+      <div class="row d-flex justify-content-center mb-4">
+        <h5 class="col-11 col-sm-8 fw-bold mb-2">書籍履歴</h5>
+		<!-- ========== 履歴がない場合 ========== -->
+		 <div class="text-center return" th:if="${#lists.isEmpty(bookHistoryList)}">
+            <p class="text-center text-muted">履歴がありません</p>
+		 </div>
+		<!-- ========== 履歴表示 ========== -->
+		<th:block th:each="history : ${bookHistoryList}">
+			<div th:if="${history.returnDate != null}" class="d-flex justify-content-center col-11 col-sm-8"
+				 style="background-color: #94C5AF; border-radius: 10px; min-height: 70px; padding: 8px 0;">
+				<b class="col-3 col-sm-3 d-flex justify-content-start align-items-center">返却</b>
+				<div class="col-7 col-sm-7 d-flex flex-column justify-content-center">
+					<p th:text="${history.userName}" class="mb-0">武藤</p>
+					<p th:text="${history.returnDate}" class="mb-0">2026年1月1日</p>
+				</div>
+			</div>
+			<div th:if="${history.lendingDate != null}" class="d-flex justify-content-center col-11 col-sm-8 mt-2 mb-4"
+				 style="background-color: #6D8E7B; border-radius: 10px; min-height: 70px; padding: 8px 0;">
+				<b class="col-3 col-sm-3 d-flex justify-content-start align-items-center">貸出</b>
+				<div class="col-7 col-sm-7 d-flex flex-column justify-content-center">
+					<p th:text="${history.userName}" class="mb-0">武藤</p>
+					<p th:text="${history.lendingDate}" class="mb-0">2026年1月1日</p>
+				</div>
+			</div>
+		</th:block>
+		
+		<h5 class="col-11 col-sm-8 fw-bold mb-2 mt-5">書籍感想</h5>
+		<!-- ========== 感想がない場合 ========== -->
+		<div class="text-center return" 
+			 th:if="${#lists.isEmpty(bookHistoryList) or hasReviewHistory}">
+	    	<p class="text-center text-muted">この書籍はまだ感想がありません</p>
+		</div>
+		<th:block th:each="history : ${bookHistoryList}">
+			<!-- ========== 感想表示 ========== -->
+			<div th:if="${!#strings.isEmpty(history.review)}"
+				 class="d-flex flex-column justify-content-center shadow col-11 col-sm-8 mb-4" style="background-color: #E5EAE5; border-radius: 10px;">
+				<p th:text="${history.review}" class="col-12 mt-2 mb-0"
+				   style="white-space: pre-wrap; overflow-wrap: break-word;">感想</p>
+				<div class="d-flex mt-3 justify-content-end me-4">
+					<p th:text="${history.userName}" class="me-3">武藤</p>
+					<p th:text="${history.returnDate}" class="">2026年1月1日</p>
+				</div>
+			</div>
+		</th:block>
+    </div>
+  </div>
+	  
+	  <style>
+		  #b-confirmation,
+  		  #r-confirmation {
+  			  display: flex;
+  			  flex-flow: column;
+  			  justify-content: space-between;
+  			  left: 25%;
+  			  border-radius: 10px;
+  			  height: 180px;
+  		  }
+
+  		  #b-confirmation {
+  			  background-color: #E8E8EC;
+  		  }
+
+  		  #r-confirmation{
+  			  background-color: #ECE8E8;
+  		  }
+
+	      .comment {
+	          overflow: hidden;
+	          border: 1px white;
+	      }
+
+	      .lending {
+	          border: 1px white;
+	      }
+	  </style>
+
+
+  <!-- 画像エラー処理用JavaScript -->
+  <script>
+	const bc = document.getElementById('bc');
+	const rc = document.getElementById('rc');
+	const cancelB = document.getElementById('cancelB');
+    const cancelR = document.getElementById('cancelR');
+
+	function bcShowConfirmation() {
+	    document.getElementById("b-confirmation").style.display = "flex";
+	}
+
+	function rcShowConfirmation() {
+		document.getElementById("r-confirmation").style.display = "flex";
+	}
+
+	function bcHideConfirmation() {
+	    document.getElementById("b-confirmation").style.display = "none";
+	}
+
+	function rcHideConfirmation() {
+		document.getElementById("r-confirmation").style.display = "none";
+	}
+
+	if (bc) {
+	  bc.addEventListener('click', bcShowConfirmation);
+	}
+	if (rc) {
+	  rc.addEventListener('click', rcShowConfirmation);
+	}
+	if (cancelB) {
+	  cancelB.addEventListener('click', bcHideConfirmation);
+	}
+	if (cancelR) {
+	  cancelR.addEventListener('click', rcHideConfirmation);
+	}
+
+    function handleImageError(img) {
+      // 無限ループを防ぐため、既にエラー処理済みの場合は何もしない
+      if (img.dataset.errorHandled === 'true') {
+        return;
+      }
+
+      // エラー処理済みフラグを設定
+      img.dataset.errorHandled = 'true';
+
+      // 画像の代わりにBootstrapアイコンを表示するため、親要素を変更
+      const parent = img.parentElement;
+      parent.innerHTML = `
+        <div class="d-flex align-items-center justify-content-center py-5 text-muted">
+          <i class="bi bi-book display-2"></i>
+        </div>
+      `;
+    };
+
+	document.querySelector('#return-form-modal').addEventListener('submit', function() {
+	  // textareaの値をhiddenにコピー
+	  document.querySelector('#review-hidden').value = document.querySelector('#comment').value;
+	});
+
+	const comDisplay = document.getElementById("comDisplay");
+	const comment = document.getElementById("commentText");
+	const returnCol = document.getElementById("returnCol");
+
+	function adjustHeight(){
+		const textLength = comment.textContent.trim().length;
+
+		// 1行に表示する文字数
+		let lineTextLength = 50;
+		const screenWidth = window.innerWidth;
+		if (screenWidth < 576) {
+			lineTextLength = 35;
+		} else if (screenWidth < 768) {
+			lineTextLength = 40;
+		} else if (screenWidth < 1024) {
+			lineTextLength = 45;
+		}
+
+		// 表示する行数
+		const lineCount = Math.ceil(textLength / lineTextLength);
+		// コメントの背景の高さ
+		const comDisplayHeight = lineCount * 30 + 50;
+		// コメント高さ
+		const commentHeight = lineCount * 30;
+
+		comDisplay.style.height = comDisplayHeight + "px";
+		comment.style.height = commentHeight + "px";
+	};
+
+	document.addEventListener("DOMContentLoaded", adjustHeight);
+	
+	document.addEventListener('DOMContentLoaded', function() {
+	    const textarea = document.getElementById('comment');
+	    const charCount = document.getElementById('charCount');
+
+	    function updateCount() {
+	        charCount.textContent = textarea.value.length;
+			if (textarea.value.length > 255) {
+				charCount.classList.add('text-danger');
+			} else {
+				charCount.classList.remove('text-danger');
+			}
+	    }
+	    textarea.addEventListener('input', updateCount);
+	    updateCount(); // 初期表示
+	});
+	
+  </script>
+  </section>
+</body>
+</html>

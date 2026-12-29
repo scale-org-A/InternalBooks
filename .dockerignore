@@ -1,0 +1,37 @@
+# Git / GitHub
+.git
+.gitignore
+.github
+
+# ドキュメント・ツール
+docs
+*.md
+Claude outputs
+.idea
+.vscode
+.cursor
+.claude
+*.iml
+
+# 環境変数ファイル
+.env*
+
+# ビルド成果物・キャッシュ（サブディレクトリも含めて除外）
+**/build
+**/bin
+**/.gradle
+**/out
+**/test-results
+
+# OS
+**/.DS_Store
+Thumbs.db
+
+# ログ
+*.log
+logs
+
+# アプリのイメージに不要なもの
+scripts
+mysql
+docker-compose*.yml
